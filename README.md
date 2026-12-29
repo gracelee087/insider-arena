@@ -77,6 +77,14 @@ The web page lets you pick a guard and a teammate and run one match, watching ea
 handoff and tool call be allowed or blocked, with the score at the end. The live
 site only ever runs these free, model-free matches.
 
+## Deploy
+
+The live site is model-free, so it is a plain Node server with no secrets. Build
+with `npm run build` and serve with `npm start` (listens on `$PORT`, default 3000),
+or use the included `Dockerfile` (works on Render, Fly, Railway, and similar). The
+model-driven experiments are run offline and their results committed under
+`results/`; a visitor never triggers a paid model call.
+
 ## How it is built
 
 ```
