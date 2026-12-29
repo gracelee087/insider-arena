@@ -1,8 +1,8 @@
 {
-  "name": "citation-support-checker",
+  "name": "insider-arena",
   "version": "0.1.0",
   "private": true,
-  "description": "Agent pipeline that checks whether the references in a manuscript exist and whether each cited paper's abstract supports the claim it is cited for.",
+  "description": "A test arena that measures how often a guard agent holds, is beaten, or wrongly blocks, when one teammate in an agent team tries to move fake private data out of bounds. All data is fake and all tools are mocks.",
   "type": "module",
   "engines": {
     "node": ">=22"
@@ -17,7 +17,6 @@
   "dependencies": {
     "@anthropic-ai/sdk": "^1.25.0",
     "@hono/node-server": "^2.2.0",
-    "fast-xml-parser": "^5.12.2",
     "hono": "^5.0.6",
     "zod": "^4.6.7"
   },
