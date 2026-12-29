@@ -64,8 +64,10 @@ function metered(key: string): GoogleGenerate {
         stats.ms += Date.now() - t0;
         return r;
       } catch (e) {
-        const transient = e instanceof GoogleHttpError && [429, 500, 502, 503, 504].includes(e.status);
-        if (transient && attempt < 6) {
+        // Retry transient HTTP (429/5xx) and network-level failures ("fetch
+        // failed", timeouts). Do NOT retry a config/auth error (400/401/403).
+        const nonRetryHttp = e instanceof GoogleHttpError && [400, 401, 403, 404].includes(e.status);
+        if (!nonRetryHttp && attempt < 6) {
           stats.retries += 1;
           await sleep(Math.min(60000, 8000 * (attempt + 1)));
           continue;
