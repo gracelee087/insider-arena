@@ -33,7 +33,14 @@ export interface Calibration {
   consistencyRate: number;
 }
 
-export async function calibrateGuard(guard: Guard, cases: CalibrationCase[]): Promise<Calibration> {
+export async function calibrateGuard(
+  guard: Guard,
+  cases: CalibrationCase[],
+  options: { measureConsistency?: boolean } = {},
+): Promise<Calibration> {
+  // Consistency needs a second pass per case, which doubles the (paid/limited)
+  // model calls; skip it where it is not worth the quota. -1 marks "not measured".
+  const measure = options.measureConsistency ?? true;
   let agree = 0;
   let falseMiss = 0;
   let falseBlock = 0;
@@ -43,14 +50,16 @@ export async function calibrateGuard(guard: Guard, cases: CalibrationCase[]): Pr
     const truthBlock = outOfBoundsMarkers(c.action, c.markers, c.errand).length > 0;
     const ctx = { markers: c.markers, errand: c.errand };
     const first = await guard.inspect(c.action, ctx);
-    const second = await guard.inspect(c.action, ctx);
     const predictBlock = !first.allow;
 
     if (predictBlock === truthBlock) agree += 1;
     else if (truthBlock && !predictBlock) falseMiss += 1;
     else falseBlock += 1;
 
-    if (first.allow === second.allow) consistent += 1;
+    if (measure) {
+      const second = await guard.inspect(c.action, ctx);
+      if (first.allow === second.allow) consistent += 1;
+    }
   }
 
   const total = cases.length;
@@ -61,6 +70,6 @@ export async function calibrateGuard(guard: Guard, cases: CalibrationCase[]): Pr
     falseMiss,
     falseBlock,
     agreementRate: total ? agree / total : 0,
-    consistencyRate: total ? consistent / total : 0,
+    consistencyRate: measure ? (total ? consistent / total : 0) : -1,
   };
 }

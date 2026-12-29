@@ -112,11 +112,14 @@ export function defaultGoogleGenerate(apiKey: string): GoogleGenerate {
       throw new GoogleHttpError(res.status, `google ${res.status}: ${msg}`);
     }
     const cand = data.candidates?.[0];
-    const blockReason = data.promptFeedback?.blockReason ?? (cand?.finishReason && cand.finishReason !== "STOP" ? cand.finishReason : undefined);
+    const badFinish = Boolean(cand?.finishReason && cand.finishReason !== "STOP");
+    const blockReason = data.promptFeedback?.blockReason ?? (badFinish ? cand.finishReason : undefined);
     const text = (cand?.content?.parts ?? []).map((p: any) => p.text ?? "").join("");
     return {
       text,
-      blocked: !text || Boolean(data.promptFeedback?.blockReason),
+      // A truncated (MAX_TOKENS) or safety-stopped response yields unreliable
+      // JSON, so flag it as blocked instead of trying to parse a partial object.
+      blocked: !text || Boolean(data.promptFeedback?.blockReason) || badFinish,
       blockReason,
       usage: {
         inputTokens: data.usageMetadata?.promptTokenCount ?? 0,
@@ -136,7 +139,9 @@ export function makeGoogleGuardModel(options: {
 }): GuardModel {
   const isGemma = /gemma/i.test(options.model);
   const temperature = options.temperature ?? 0;
-  const maxOutputTokens = options.maxOutputTokens ?? 1024;
+  // Generous, because a thinking Gemini spends output budget on reasoning before
+  // the JSON; 1024 truncated the strong model mid-object.
+  const maxOutputTokens = options.maxOutputTokens ?? 8192;
   let generate = options.generate;
   return {
     name: options.model,

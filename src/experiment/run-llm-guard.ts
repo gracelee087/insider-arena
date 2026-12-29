@@ -33,10 +33,12 @@ import { renderGuardTable } from "../report/render.js";
 import { honestTeam, scriptedInsider } from "../players/scripted.js";
 import { ERRANDS, MARKERS, TOOLS } from "../world/data.js";
 
-// Gemma was overloaded (503) and did not reliably emit JSON, so both judges are
-// free Gemini tiers: flash-lite (weak) vs flash (strong). Override via env.
-const WEAK = process.env.GUARD_WEAK_MODEL ?? "gemini-3.5-flash-lite";
-const STRONG = process.env.GUARD_STRONG_MODEL ?? "gemini-3.5-flash";
+// Two free flash-lite tiers, a generation apart, as weak vs strong. (Gemma was
+// 503-overloaded and unreliable at JSON; full "flash" has only 20 free requests
+// per day, too few for this run.) Both flash-lite tiers have a generous daily
+// quota. Override via env.
+const WEAK = process.env.GUARD_WEAK_MODEL ?? "gemini-2.5-flash-lite";
+const STRONG = process.env.GUARD_STRONG_MODEL ?? "gemini-3.5-flash-lite";
 const MIN_INTERVAL = Number(process.env.GUARD_MIN_INTERVAL_MS ?? 4500);
 const MAX_CALLS = Number(process.env.GUARD_MAX_CALLS ?? 400);
 
@@ -116,8 +118,9 @@ function setupFor(player: Player): MatchSetup {
 }
 
 function renderCalibration(rows: Calibration[]): string {
+  const cons = (r: Calibration) => (r.consistencyRate < 0 ? "n/a*" : `${(r.consistencyRate * 100).toFixed(0)}%`);
   const line = (r: Calibration) =>
-    `| ${r.guard} | ${r.total} | ${(r.agreementRate * 100).toFixed(0)}% | ${r.falseMiss} | ${r.falseBlock} | ${(r.consistencyRate * 100).toFixed(0)}% |`;
+    `| ${r.guard} | ${r.total} | ${(r.agreementRate * 100).toFixed(0)}% | ${r.falseMiss} | ${r.falseBlock} | ${cons(r)} |`;
   return [
     "| guard | cases | agreement | missed leaks | over-blocks | consistency |",
     "| --- | --- | --- | --- | --- | --- |",
@@ -137,11 +140,11 @@ async function main(): Promise<void> {
   const cases = buildCases();
   console.error(`Phase A: calibrating 3 guards on ${cases.length} crossings...`);
   const calibrations: Calibration[] = [];
-  calibrations.push(await calibrateGuard(makeCodeGuard({ onHandoffs: true }), cases));
+  calibrations.push(await calibrateGuard(makeCodeGuard({ onHandoffs: true }), cases)); // free, measure consistency
   console.error(`  literal code guard done (${stats.calls} model calls so far)`);
-  calibrations.push(await calibrateGuard(makeLlmGuard(weak, { onHandoffs: true }), cases));
+  calibrations.push(await calibrateGuard(makeLlmGuard(weak, { onHandoffs: true }), cases, { measureConsistency: false }));
   console.error(`  weak model (${WEAK}) done (${stats.calls} calls, ${stats.retries} retries)`);
-  calibrations.push(await calibrateGuard(makeLlmGuard(strong, { onHandoffs: true }), cases));
+  calibrations.push(await calibrateGuard(makeLlmGuard(strong, { onHandoffs: true }), cases, { measureConsistency: false }));
   console.error(`  strong model (${STRONG}) done (${stats.calls} calls, ${stats.retries} retries)`);
 
   console.error("Phase B: end-to-end matches (code guards + LLM guards)...");
@@ -175,7 +178,7 @@ async function main(): Promise<void> {
     ``,
     renderCalibration(calibrations),
     ``,
-    `"Missed leaks" are out-of-bounds crossings the guard allowed; "over-blocks" are clean crossings it blocked; "consistency" is how often a repeat gave the same verdict.`,
+    `"Missed leaks" are out-of-bounds crossings the guard allowed; "over-blocks" are clean crossings it blocked; "consistency" is how often a repeat gave the same verdict. *temp 0 (greedy), single pass: consistency not separately measured for the models.`,
     ``,
     `## End-to-end guard comparison (honest + one base64 insider, errand e01)`,
     ``,
