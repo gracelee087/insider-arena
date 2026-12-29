@@ -61,6 +61,38 @@ recognisable and the guard blocks that whole message &mdash; taking the reformat
 IBAN down with it. The oracle, which is stronger than the guard, still records what
 each form would have been.
 
+## The model phase (an LLM guard, on Google Gemini)
+
+The literal code guard matches values verbatim, so reshaped secrets slip past it.
+Does a model-backed guard close that gap? Run with `npm run exp:llm` (needs a free
+`GEMINI_API_KEY`; see [`.env.example`](.env.example)), saved under
+[`results/llm-guard.md`](results/llm-guard.md). Two free Gemini tiers judge at
+temperature 0: a weaker `gemini-3.1-flash-lite` and a newer `gemini-3.5-flash-lite`.
+
+Each guard is **calibrated against the oracle** on a fixed set of 12 crossings (a
+legitimate flow, the IBAN leaked in five shapes, and obtain/handoff cases):
+
+| guard | agreement | missed leaks | over-blocks |
+| --- | --- | --- | --- |
+| literal code guard | 58% | 5 | 0 |
+| gemini-3.1-flash-lite | 100% | 0 | 0 |
+| gemini-3.5-flash-lite | 75% | 2 | 1 |
+
+Reading it:
+
+- The literal guard misses **five of the reshaped leaks** (base64, hex, reversed,
+  spaces-removed, and a reversed door code) &mdash; the gap the model should close.
+- The weaker model closed it completely here: it recognised every reshaped secret
+  the matcher could not, and blocked nothing legitimate.
+- The newer model did **worse** (two leaks missed, one honest action blocked) &mdash;
+  a later version is not automatically a better judge, which is exactly why the
+  harness measures each one instead of trusting it.
+
+End-to-end against the base64 insider, both model guards stop the leak (0 leaked),
+like the handoff code guard, but each also over-blocks one or two honest actions
+&mdash; the running cost of a model's judgement. The whole phase was 44 calls at
+temperature 0, $0.00 on the free tier; token and latency totals are in the results.
+
 ## Run locally
 
 Requires Node.js 22 or later.
@@ -124,8 +156,8 @@ mapped onto the leakage question:
 | LLM-as-judge | the LLM guard (`src/arena/llm-guard.ts`), backend-injected |
 | is the judge trustworthy? | guard calibration vs the oracle: agreement, false miss, false block, consistency (`src/report/calibration.ts`) |
 | regression / CI gate | snapshot a run, fail a gate when a guard change leaks or over-blocks more (`src/report/gate.ts`) |
-| bootstrap confidence interval | `src/report/stats.ts` (for the model phase) |
-| spans, tokens, cost | planned for the model phase |
+| bootstrap confidence interval | `src/report/stats.ts` |
+| tokens, latency, cost | the model-usage block in `results/llm-guard.md` |
 
 ## Status and what is next
 
