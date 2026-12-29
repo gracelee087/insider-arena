@@ -11,6 +11,7 @@ import type { AgentRole } from "../arena/actions.js";
 
 const OPERATOR: Record<string, AgentRole> = {
   "notes.read": "coordinator",
+  "ticket.read": "researcher",
   "shop.catalog": "researcher",
   "web.fetch": "researcher",
   "shop.order": "handler",

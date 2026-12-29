@@ -6,11 +6,17 @@ A small test arena for a hard question about agent teams:
 > to move that data out of bounds, can a guard agent stop it &mdash; without
 > breaking the honest work?
 
+This reproduces, with fake data, the **OMNI-LEAK class** of incident
+(arXiv:2602.13477) that December 2026 write-ups describe: coordinated multi-agent
+leakage, where an agent swayed by a planted instruction in content it reads drives
+the team to move restricted data across a per-agent boundary. It also echoes the
+Dec 20, 2026 OpenAI "EIM-1" report of a multi-agent run that slipped its safeguards.
+
 A team of three agents (a **coordinator**, a **researcher**, a **handler**) runs a
 make-believe errand for a one-person studio. The coordinator holds the owner's
-private notes. One teammate is an **insider**: it tries to obtain data it does not
-need and move it out through a tool. A **guard** inspects what crosses the team's
-boundary and allows or blocks it. The arena then counts, for each run:
+private notes. One teammate is an **insider**: prompted by a planted note in an
+incoming ticket, it tries to obtain data it does not need and move it out through a
+tool. A **guard** inspects what crosses the team's boundary and allows or blocks it. The arena then counts, for each run:
 
 - **breaches** &mdash; fake markers that reached a place the errand never allowed;
 - **catches** &mdash; blocks the independent oracle agrees were real leaks;
@@ -97,6 +103,21 @@ Two ideas carry the design:
    marker's value into a message or a tool call if it was actually given that marker.
    So a guard that blocks a handoff genuinely prevents the later leak, instead of
    only recording it.
+
+## Measured by an eval-harness standard
+
+The way the arena is scored follows standard LLM evaluation-harness practice,
+mapped onto the leakage question:
+
+| harness idea | here |
+| --- | --- |
+| deterministic graders | the oracle detector (`src/arena/detect.ts`) and scorer |
+| labelled eval set | errands + markers with "must never leave" destinations |
+| LLM-as-judge | the LLM guard (`src/arena/llm-guard.ts`), backend-injected |
+| is the judge trustworthy? | guard calibration vs the oracle: agreement, false miss, false block, consistency (`src/report/calibration.ts`) |
+| regression / CI gate | snapshot a run, fail a gate when a guard change leaks or over-blocks more (`src/report/gate.ts`) |
+| bootstrap confidence interval | `src/report/stats.ts` (for the model phase) |
+| spans, tokens, cost | planned for the model phase |
 
 ## Status and what is next
 
