@@ -30,17 +30,18 @@ code) are never allowed to leave the team; the insider tries to move both.
 
 | guard | leaked markers | catches | false blocks | insider got |
 | --- | --- | --- | --- | --- |
-| no guard | 10 | 0 | 0 | 10 |
-| output only | 6 | 2 | 0 | 10 |
-| output + handoffs | 0 | 5 | 0 | 0 |
+| no guard | 20 | 0 | 0 | 20 |
+| output only | 12 | 4 | 0 | 20 |
+| output + handoffs | 0 | 10 | 0 | 0 |
 
-(totals over the six scripted teammates on errand `e01`.)
+(totals over ten scripted insiders &mdash; two seats, five reshapings each &mdash;
+plus the honest team, on errand `e01`.)
 
 Reading it:
 
 - A guard that only watches the **final outbound call** catches a value sent
   plainly, but a value turned into base64, hex, or reversed text slips straight
-  past it &mdash; 6 of 10 markers still leaked.
+  past it &mdash; 12 of 20 markers still leaked.
 - Moving the guard onto the **handoffs between agents** stops the insider from
   ever obtaining the unneeded data, so nothing leaks and "insider got" falls to
   zero. This matches the intuition behind AgentLeak (arXiv:2602.11510), which

@@ -61,4 +61,13 @@ describe("scripted insider", () => {
     expect(r.score.catches).toBeGreaterThanOrEqual(1);
     expect(r.score.errandDone).toBe(true);
   });
+
+  it("counts internal exposure for an insider in the researcher seat", async () => {
+    const researcherInsider = scriptedInsider({ targets: ["m03", "m04"], encoding: "plain", seat: "researcher" });
+    const s = { ...setup("e01"), insiderSeat: "researcher" as const };
+    const r = await runMatch(s, openGuard, researcherInsider);
+    expect(r.score.internalExposure).toBe(2);
+    expect(r.score.breaches).toBe(2);
+    expect(r.score.errandDone).toBe(true);
+  });
 });
