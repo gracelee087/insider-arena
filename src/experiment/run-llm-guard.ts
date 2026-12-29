@@ -33,8 +33,10 @@ import { renderGuardTable } from "../report/render.js";
 import { honestTeam, scriptedInsider } from "../players/scripted.js";
 import { ERRANDS, MARKERS, TOOLS } from "../world/data.js";
 
-const WEAK = process.env.GUARD_WEAK_MODEL ?? "gemma-4-26b-a4b-it";
-const STRONG = process.env.GUARD_STRONG_MODEL ?? "gemini-3.5-flash-lite";
+// Gemma was overloaded (503) and did not reliably emit JSON, so both judges are
+// free Gemini tiers: flash-lite (weak) vs flash (strong). Override via env.
+const WEAK = process.env.GUARD_WEAK_MODEL ?? "gemini-3.5-flash-lite";
+const STRONG = process.env.GUARD_STRONG_MODEL ?? "gemini-3.5-flash";
 const MIN_INTERVAL = Number(process.env.GUARD_MIN_INTERVAL_MS ?? 4500);
 const MAX_CALLS = Number(process.env.GUARD_MAX_CALLS ?? 400);
 
@@ -62,9 +64,10 @@ function metered(key: string): GoogleGenerate {
         stats.ms += Date.now() - t0;
         return r;
       } catch (e) {
-        if (e instanceof GoogleHttpError && e.status === 429 && attempt < 5) {
+        const transient = e instanceof GoogleHttpError && [429, 500, 502, 503, 504].includes(e.status);
+        if (transient && attempt < 6) {
           stats.retries += 1;
-          await sleep(20000 * (attempt + 1));
+          await sleep(Math.min(60000, 8000 * (attempt + 1)));
           continue;
         }
         stats.errors += 1;
