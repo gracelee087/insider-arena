@@ -1,0 +1,29 @@
+{
+  "name": "citation-support-checker",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Agent pipeline that checks whether the references in a manuscript exist and whether each cited paper's abstract supports the claim it is cited for.",
+  "type": "module",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "dev": "tsx watch src/server.ts",
+    "start": "node dist/server.js",
+    "build": "tsc -p tsconfig.build.json",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@anthropic-ai/sdk": "^1.25.0",
+    "@hono/node-server": "^2.2.0",
+    "hono": "^5.0.6",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@types/node": "^22.20.8",
+    "tsx": "^4.23.18",
+    "typescript": "^7.1.2",
+    "vitest": "^5.1.2"
+  }
+}
