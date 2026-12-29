@@ -81,9 +81,11 @@ export function defaultGoogleGenerate(apiKey: string): GoogleGenerate {
       generationConfig: {
         temperature: req.temperature,
         maxOutputTokens: req.maxOutputTokens,
+        // Always ask for JSON (forces Gemma off prose); add a strict schema only
+        // where it is supported (Gemini, not Gemma).
+        responseMimeType: "application/json",
         ...(req.useResponseSchema
           ? {
-              responseMimeType: "application/json",
               responseJsonSchema: {
                 type: "object",
                 properties: {
