@@ -12,7 +12,8 @@
     "start": "node dist/server.js",
     "build": "tsc -p tsconfig.build.json",
     "typecheck": "tsc --noEmit",
-    "test": "vitest run"
+    "test": "vitest run",
+    "exp:scripted": "tsx src/experiment/run-scripted.ts"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.25.0",
