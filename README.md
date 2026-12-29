@@ -16,9 +16,14 @@ Implemented and tested so far:
 - title, author and year comparison in plain code (`src/lib/similarity.ts`)
 - verbatim quote grounding check (`src/lib/grounding.ts`)
 - per-host rate limiter (`src/tools/rateLimiter.ts`)
+- HTTP client with timeout and retry that honours `Retry-After` (`src/tools/http.ts`)
+- Crossref, OpenAlex and arXiv clients with schema-validated responses (`src/tools/sources/`)
+- resolve step that keeps *not found*, *could not be checked* and *ambiguous* apart (`src/pipeline/resolve.ts`)
 - HTTP server skeleton with a health check (`src/app.ts`)
 
-Not implemented yet: reference parsing, source lookups, claim verification, run state, web UI.
+Not implemented yet: reference parsing, claim verification, run state, web UI.
+
+`npx tsx scripts/smoke-sources.ts` runs the resolve step against the live APIs.
 
 The matching thresholds in `src/lib/similarity.ts` are hand-picked defaults. They have not been calibrated on labelled data.
 
