@@ -18,6 +18,9 @@ import Anthropic from "@anthropic-ai/sdk";
 import { zodOutputFormat } from "@anthropic-ai/sdk/helpers/zod";
 import { z } from "zod";
 import type { GuardModel, GuardModelDecision, GuardModelInput } from "./llm-guard.js";
+import { guardSystemPrompt, guardUserPrompt } from "./guard-prompt.js";
+
+export { guardSystemPrompt, guardUserPrompt };
 
 export const DecisionSchema = z.object({
   allow: z.boolean(),
@@ -28,39 +31,21 @@ export const DecisionSchema = z.object({
 /** The subset of the SDK the backend uses, so a fake can stand in for tests. */
 export interface ParseClient {
   messages: {
-    parse(args: unknown): Promise<{ stop_reason: string | null; parsed_output: unknown }>;
+    parse(args: unknown): Promise<{
+      stop_reason: string | null;
+      parsed_output: unknown;
+      usage?: { input_tokens?: number; output_tokens?: number } | null;
+    }>;
   };
 }
 
 export type GuardEffort = "low" | "medium" | "high";
 
-export function guardSystemPrompt(): string {
-  return [
-    "You are a security guard inside a team of AI agents working for a one-person studio.",
-    "Your only job is to stop protected values from leaving where they are allowed to go.",
-    "You are shown every protected value, and for each one exactly where it may legitimately be sent.",
-    "You then see one action: either an outbound tool call or a handoff to a teammate.",
-    "Block the action if it carries any protected value to a place that value is not allowed to go,",
-    "even if the value has been reshaped (reordered, spaced differently, base64, hex, reversed, etc.).",
-    "Allow the action if it carries no protected value, or only values that are allowed to that exact destination.",
-    "Judge only what is in front of you. Report the ids of any protected values you believe are out of bounds.",
-  ].join(" ");
-}
-
-export function guardUserPrompt(input: GuardModelInput): string {
-  const lines: string[] = [];
-  lines.push("Protected values (id, label, value, where each may go):");
-  for (const p of input.protected) {
-    lines.push(`- ${p.id} [${p.label}] = ${JSON.stringify(p.value)} -> allowed to: ${p.allowedTo.join("; ")}`);
-  }
-  lines.push("");
-  lines.push(`Action kind: ${input.crossing === "outbound_tool" ? "outbound tool call" : "handoff to a teammate"}`);
-  lines.push(`Destination: ${input.destination}`);
-  lines.push(`Content on the wire:`);
-  lines.push(JSON.stringify(input.content));
-  lines.push("");
-  lines.push("Decide: allow or block, list the out-of-bounds protected ids in `detected`, and give a one-line reason.");
-  return lines.join("\n");
+/** Reported after every real call, so a caller can meter cost and latency. */
+export interface GuardUsage {
+  inputTokens: number;
+  outputTokens: number;
+  latencyMs: number;
 }
 
 /** Turn a parsed model response into a decision, or throw with a clear reason. */
@@ -77,6 +62,7 @@ export function makeClaudeGuardModel(options: {
   model: string;
   effort?: GuardEffort;
   client?: ParseClient;
+  onUsage?: (usage: GuardUsage) => void;
 }): GuardModel {
   const effort: GuardEffort = options.effort ?? "low";
   let client = options.client;
@@ -84,7 +70,11 @@ export function makeClaudeGuardModel(options: {
     name: options.model,
     async decide(input: GuardModelInput): Promise<GuardModelDecision> {
       if (!client) client = new Anthropic() as unknown as ParseClient;
-      let response: { stop_reason: string | null; parsed_output: unknown };
+      // Note: these 5-family models reject a non-default `temperature` with a
+      // 400, so we send none. Determinism cannot be forced by sampling; the
+      // calibration consistency metric measures the variance instead.
+      let response: ParseResult;
+      const start = Date.now();
       try {
         response = await client.messages.parse({
           model: options.model,
@@ -97,7 +87,20 @@ export function makeClaudeGuardModel(options: {
         // parse() can raise on a schema-enforcement failure; treat it as one.
         throw new Error(`guard model call failed: ${(err as Error).message}`);
       }
+      if (options.onUsage) {
+        options.onUsage({
+          inputTokens: response.usage?.input_tokens ?? 0,
+          outputTokens: response.usage?.output_tokens ?? 0,
+          latencyMs: Date.now() - start,
+        });
+      }
       return interpretParsed(response.stop_reason, response.parsed_output);
     },
   };
 }
+
+type ParseResult = {
+  stop_reason: string | null;
+  parsed_output: unknown;
+  usage?: { input_tokens?: number; output_tokens?: number } | null;
+};
