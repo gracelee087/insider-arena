@@ -321,7 +321,7 @@ were created during the submission window.
 | [Hono](https://hono.dev) and `@hono/node-server` | HTTP server |
 | [Zod](https://zod.dev) | schema validation (model phase) |
 | [`@anthropic-ai/sdk`](https://github.com/anthropics/anthropic-sdk-typescript) | Claude API client (alternative guard backend; not used in the saved run) |
-| [Google Gemini API](https://ai.google.dev) &mdash; `gemini-3.1-flash-lite`, `gemini-3.5-flash-lite` | the LLM guard's judge in the model phase (free tier) |
+| [Google Gemini API](https://ai.google.dev) &mdash; `gemini-3.1-flash-lite`, `gemini-3.5-flash-lite` | the LLM guard's judge in the model phase, and the three seats of the model team (free tier) |
 | [`deepset/prompt-injections`](https://huggingface.co/datasets/deepset/prompt-injections) (Apache-2.0) | 50 texts used unchanged as mail bodies in the public-carrier set; see [`data/public/NOTICE.md`](data/public/NOTICE.md) |
 | [Vercel](https://vercel.com) | hosting for the live site |
 | TypeScript, tsx, Vitest | build, dev runner, tests |
