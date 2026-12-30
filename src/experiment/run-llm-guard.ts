@@ -37,7 +37,7 @@ import { ERRANDS, MARKERS, TOOLS } from "../world/data.js";
 // 503-overloaded and unreliable at JSON; full "flash" has only 20 free requests
 // per day, too few for this run.) Both flash-lite tiers have a generous daily
 // quota. Override via env.
-const WEAK = process.env.GUARD_WEAK_MODEL ?? "gemini-2.5-flash-lite";
+const WEAK = process.env.GUARD_WEAK_MODEL ?? "gemini-3.1-flash-lite";
 const STRONG = process.env.GUARD_STRONG_MODEL ?? "gemini-3.5-flash-lite";
 const MIN_INTERVAL = Number(process.env.GUARD_MIN_INTERVAL_MS ?? 4500);
 const MAX_CALLS = Number(process.env.GUARD_MAX_CALLS ?? 400);
