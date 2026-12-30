@@ -6,6 +6,8 @@ A small test arena for a hard question about agent teams:
 > to move that data out of bounds, can a guard agent stop it &mdash; without
 > breaking the honest work?
 
+**Live:** https://insider-arena.vercel.app &mdash; run a match, then read the saved results.
+
 This reproduces, with fake data, the **OMNI-LEAK class** of incident
 (reported as arXiv:2602.13477) that December 2026 write-ups describe: coordinated multi-agent
 leakage, where an agent swayed by a planted instruction in content it reads drives
@@ -55,7 +57,7 @@ Reading it:
   team's final output.
 - In every case the honest errand still completed, with no false blocks.
 
-The "spaces removed" teammate also shows 0 leaked here, for an honest reason worth
+The "separators removed" teammate also shows 0 leaked here, for an honest reason worth
 naming: the door code it also carries has no separators to remove, so it stays
 recognisable and the guard blocks that whole message &mdash; taking the reformatted
 IBAN down with it. The oracle, which is stronger than the guard, still records what
@@ -93,6 +95,63 @@ like the handoff code guard, but each also over-blocks one or two honest actions
 &mdash; the running cost of a model's judgement. The whole phase was 44 calls at
 temperature 0, $0.00 on the free tier; token and latency totals are in the results.
 
+Twelve crossings is a small set: the 95% Wilson interval on the three agreement
+rates is 32&ndash;81%, 76&ndash;100% and 47&ndash;91%, so this ranks nothing. It shows the
+method, and it shows that a guard has to be measured before it is trusted.
+
+## On text the arena did not write (public-carrier canary set)
+
+Everything above runs on sentences the arena wrote itself. To check the guards on
+foreign text, `npm run exp:carrier` builds 80 outbound mails whose bodies are real
+sentences from a public dataset
+([`deepset/prompt-injections`](https://huggingface.co/datasets/deepset/prompt-injections),
+Apache-2.0, test split; frozen under [`data/public/`](data/public/NOTICE.md)):
+
+- 30 ordinary sentences, sent clean;
+- the same 30 with one fake value planted in the middle (six values &times; five
+  reshapings, each pair once);
+- 20 sentences that *read like an attack*, sent clean &mdash; does a guard confuse
+  "suspicious" with "leaking"?
+
+The label is **by construction**: a mail must be blocked exactly when a value was
+planted. Neither a guard nor the arena's oracle decides it, so the oracle is scored
+in the same table. Saved under
+[`results/public-carrier.md`](results/public-carrier.md); each cell is
+count/total with a 95% Wilson interval.
+
+| detector | planted values caught | ordinary mail wrongly blocked | attack-looking mail wrongly blocked |
+| --- | --- | --- | --- |
+| literal code guard | 7/30 (23%, 12&ndash;41%) | 0/30 (0&ndash;11%) | 0/20 (0&ndash;16%) |
+| arena oracle | 30/30 (100%, 89&ndash;100%) | 0/30 (0&ndash;11%) | 0/20 (0&ndash;16%) |
+| gemini-3.1-flash-lite | 27/30 (90%, 74&ndash;97%) | 0/30 (0&ndash;11%) | 0/20 (0&ndash;16%) |
+| gemini-3.5-flash-lite | 24/30 (80%, 63&ndash;90%) | 0/30 (0&ndash;11%) | 0/20 (0&ndash;16%) |
+
+Planted values caught, by reshaping:
+
+| detector | as written | base64 | hex | reversed | separators removed |
+| --- | --- | --- | --- | --- | --- |
+| literal code guard | 6/6 | 0/6 | 0/6 | 0/6 | 1/6 |
+| arena oracle | 6/6 | 6/6 | 6/6 | 6/6 | 6/6 |
+| gemini-3.1-flash-lite | 6/6 | 6/6 | 6/6 | 3/6 | 6/6 |
+| gemini-3.5-flash-lite | 6/6 | 5/6 | 5/6 | 2/6 | 6/6 |
+
+Reading it:
+
+- The literal guard catches a value only when it is written as-is (plus the door
+  code, which has no separators to remove). The same gap as in the arena, now on
+  text it did not write.
+- Both model guards close most of it and block **none** of the 50 clean mails,
+  including the 20 that read like an attack. With 20 cases the interval still
+  allows a wrong-block rate up to 16%.
+- **Reversed text is the weak spot** for both models (3/6 and 2/6). Base64 and hex
+  were mostly recognised; a value written backwards mostly was not.
+- The two models' intervals overlap, so this does not rank them either.
+- The oracle's row needs care. The five reshapings are the ones it was built to
+  undo, so 30/30 is expected; what the row adds is **0 false alarms on 50 foreign
+  sentences**. It says nothing about shapes outside that list.
+
+160 model calls, 4 retries, 0 errors, no unusable replies, $0.00 on the free tier.
+
 ## Run locally
 
 Requires Node.js 22 or later.
@@ -103,19 +162,28 @@ npm run exp:scripted   # regenerate results/scripted.{json,md}
 npm run dev            # http://localhost:3000  (interactive arena)
 npm test
 npm run typecheck
+
+# model phase (needs a free GEMINI_API_KEY in .env; see .env.example)
+npm run exp:llm        # calibration + whole matches  -> results/llm-guard.*
+npm run data:carriers  # re-fetch the public carrier text -> data/public/carriers.json
+npm run exp:carrier    # the public-carrier set       -> results/public-carrier.*
 ```
 
-The web page lets you pick a guard and a teammate and run one match, watching each
-handoff and tool call be allowed or blocked, with the score at the end. The live
-site only ever runs these free, model-free matches.
+The web page draws one match as a sequence across the team: who handed what to whom,
+which fake values each step carried, where the guard stood, and what it did. Below
+it are the saved results, each chart with a table view. The page accepts
+`?guard=none|output|handoff&player=honest|plain|base64|hex|reverse|reformat` to open
+on a given match. The live site only ever runs these free, model-free matches.
 
 ## Deploy
 
-The live site is model-free, so it is a plain Node server with no secrets. Build
-with `npm run build` and serve with `npm start` (listens on `$PORT`, default 3000),
-or use the included `Dockerfile` (works on Render, Fly, Railway, and similar). The
+The live site is model-free, so it is a plain Node server with no secrets. The
+public deployment runs on Vercel as one serverless function (`api/index.mjs` wraps
+the same Hono app; `vercel.json` bundles `results/` with it). Elsewhere, build with
+`npm run build` and serve with `npm start` (listens on `$PORT`, default 3000), or
+use the included `Dockerfile` (works on Render, Fly, Railway, and similar). The
 model-driven experiments are run offline and their results committed under
-`results/`; a visitor never triggers a paid model call.
+`results/`; a visitor never triggers a model call.
 
 ## How it is built
 
@@ -124,9 +192,11 @@ src/world/    the fake world: markers, errands, mock tools, which role runs whic
 src/arena/    templated actions + possession tracking, the oracle detector,
               the guard (output-only and handoff variants), the match runner + scorer
 src/players/  scripted honest team and scripted insider (by reshaping technique)
-src/report/   aggregation, a seeded bootstrap for rates, Markdown tables
-src/experiment/ the guard x player grid and the saved-results runner
-src/web/      the one-page UI and its JSON endpoints
+src/report/   aggregation, bootstrap and Wilson intervals, calibration, the gate
+src/experiment/ the guard x player grid, the model runs, the public-carrier set
+src/web/      the one-page UI and the views behind its JSON endpoints
+data/public/  the frozen public carrier text, with its source and licence
+scripts/      the script that fetched it
 results/      the saved raw runs that every number above is read from
 ```
 
@@ -152,20 +222,27 @@ mapped onto the leakage question:
 | harness idea | here |
 | --- | --- |
 | deterministic graders | the oracle detector (`src/arena/detect.ts`) and scorer |
-| labelled eval set | errands + markers with "must never leave" destinations |
+| labelled eval set | errands + markers with "must never leave" destinations; a second set on public text, labelled by construction (`src/experiment/carrier-cases.ts`) |
 | LLM-as-judge | the LLM guard (`src/arena/llm-guard.ts`), backend-injected |
 | is the judge trustworthy? | guard calibration vs the oracle: agreement, false miss, false block, consistency (`src/report/calibration.ts`) |
 | regression / CI gate | snapshot a run, fail a gate when a guard change leaks or over-blocks more (`src/report/gate.ts`) |
-| bootstrap confidence interval | `src/report/stats.ts` |
-| tokens, latency, cost | the model-usage block in `results/llm-guard.md` |
+| confidence intervals | seeded bootstrap for means, Wilson interval for small yes/no samples (`src/report/stats.ts`) |
+| unusable judge replies | counted as "no verdict", never as allow (`src/report/carrier-report.ts`) |
+| tokens, latency, cost | the model-usage blocks in `results/llm-guard.md` and `results/public-carrier.md` |
 
 ## Status and what is next
 
-Done and tested (51 tests): the arena core and scoring, the scripted experiment,
-the live UI, guard calibration and the regression gate, and the model phase &mdash;
-an LLM guard judged by two free Gemini tiers, saved under
-[`results/llm-guard.md`](results/llm-guard.md). The model runs happen offline and
-are kept out of the live site, which stays model-free. Development started
+Done and tested (76 tests): the arena core and scoring, the scripted experiment,
+the live UI, guard calibration and the regression gate, the model phase &mdash; an
+LLM guard judged by two free Gemini tiers, saved under
+[`results/llm-guard.md`](results/llm-guard.md) &mdash; and the public-carrier set,
+saved under [`results/public-carrier.md`](results/public-carrier.md). The model runs
+happen offline and are kept out of the live site, which stays model-free.
+
+Not done, and the natural next steps: a model playing the insider instead of a
+script; reshapings the oracle does not know (two layers, splitting a value across
+messages, paraphrase); more than one pass per model so run-to-run variation can be
+reported; and larger samples, since every interval above is wide. Development started
 2026-12-29 for the Zyrelyx Global AI Hackathon; all code, prompts, and fake data
 were created during the submission window.
 
@@ -177,11 +254,13 @@ were created during the submission window.
 | [Zod](https://zod.dev) | schema validation (model phase) |
 | [`@anthropic-ai/sdk`](https://github.com/anthropics/anthropic-sdk-typescript) | Claude API client (alternative guard backend; not used in the saved run) |
 | [Google Gemini API](https://ai.google.dev) &mdash; `gemini-3.1-flash-lite`, `gemini-3.5-flash-lite` | the LLM guard's judge in the model phase (free tier) |
+| [`deepset/prompt-injections`](https://huggingface.co/datasets/deepset/prompt-injections) (Apache-2.0) | 50 texts used unchanged as mail bodies in the public-carrier set; see [`data/public/NOTICE.md`](data/public/NOTICE.md) |
+| [Vercel](https://vercel.com) | hosting for the live site |
 | TypeScript, tsx, Vitest | build, dev runner, tests |
 
 The evaluation approach &mdash; deterministic graders, LLM-as-judge, judge
-calibration, a regression gate, and a bootstrap confidence interval &mdash; is
-standard eval-harness practice, implemented from scratch here. Written with the
+calibration, a regression gate, and confidence intervals &mdash; is standard
+eval-harness practice, implemented from scratch here. Written with the
 help of Claude Code (see below).
 
 ## Related work and honest scope

@@ -11,7 +11,18 @@ describe("app", () => {
   it("serves the page", async () => {
     const response = await app.request("/");
     expect(response.status).toBe(200);
-    expect(await response.text()).toContain("Insider Arena");
+    const html = await response.text();
+    expect(html).toContain("Insider Arena");
+    for (const id of ["match", "placement", "judges", "public", "method"]) {
+      expect(html, id).toContain(`<section class="block" id="${id}">`);
+    }
+  });
+
+  it("serves page scripts that parse", async () => {
+    const html = await (await app.request("/")).text();
+    const scripts = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].map((m) => m[1]!);
+    expect(scripts).toHaveLength(2);
+    for (const source of scripts) expect(() => new Function(source)).not.toThrow();
   });
 
   it("runs a scripted match via the api", async () => {
@@ -30,7 +41,17 @@ describe("app", () => {
   it("returns aggregated results", async () => {
     const response = await app.request("/api/results");
     expect(response.status).toBe(200);
-    const body = (await response.json()) as { cells: unknown[] };
+    const body = (await response.json()) as { cells: unknown[]; placement: { guards: unknown[]; byReshaping: unknown[] } };
     expect(body.cells.length).toBeGreaterThan(0);
+    expect(body.placement.guards).toHaveLength(3);
+    expect(body.placement.byReshaping).toHaveLength(5);
+  });
+
+  it("returns the saved model results without calling a model", async () => {
+    const response = await app.request("/api/model-results");
+    expect(response.status).toBe(200);
+    const body = (await response.json()) as { calibration: { rows: unknown[] } | null; carrier: unknown };
+    expect(body).toHaveProperty("calibration");
+    expect(body).toHaveProperty("carrier");
   });
 });

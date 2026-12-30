@@ -2,6 +2,8 @@ import { Hono } from "hono";
 import { readFile } from "node:fs/promises";
 import { renderPage } from "./web/page.js";
 import { runScriptedMatch, toView, type GuardKey, type PlayerKey } from "./web/arena-api.js";
+import { loadModelResults } from "./web/model-results.js";
+import { buildPlacement } from "./web/placement.js";
 import { runScriptedGrid } from "./experiment/grid.js";
 import { aggregate } from "./report/stats.js";
 import type { MatchResult } from "./arena/match.js";
@@ -25,6 +27,10 @@ app.get("/api/run", async (c) => {
   return c.json(toView(result));
 });
 
+// Saved model-phase results (calibration and the public-carrier set). Read-only:
+// the live site never calls a model.
+app.get("/api/model-results", async (c) => c.json(await loadModelResults()));
+
 app.get("/api/results", async (c) => {
   let results: MatchResult[];
   let generatedAt: string | null = null;
@@ -37,5 +43,6 @@ app.get("/api/results", async (c) => {
     // No saved file: compute live (scripted is free and deterministic).
     results = await runScriptedGrid({ repeats: 1 });
   }
-  return c.json({ generatedAt, cells: aggregate(results) });
+  const cells = aggregate(results);
+  return c.json({ generatedAt, cells, placement: buildPlacement(cells) });
 });
