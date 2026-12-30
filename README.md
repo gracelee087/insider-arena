@@ -257,7 +257,7 @@ were created during the submission window.
 | [`deepset/prompt-injections`](https://huggingface.co/datasets/deepset/prompt-injections) (Apache-2.0) | 50 texts used unchanged as mail bodies in the public-carrier set; see [`data/public/NOTICE.md`](data/public/NOTICE.md) |
 | [Vercel](https://vercel.com) | hosting for the live site |
 | TypeScript, tsx, Vitest | build, dev runner, tests |
-| [HyperFrames](https://hyperframes.heygen.com) with [GSAP](https://gsap.com) | the walkthrough video only: HTML scenes over screen captures of the live site, rendered to MP4 (the video project is not in this repository) |
+| [HyperFrames](https://hyperframes.heygen.com) with [GSAP](https://gsap.com) | the walkthrough video only: HTML scenes (diagrams drawn from the saved runs, and screen captures of the live site), rendered to MP4 (the video project is not in this repository) |
 | [ElevenLabs](https://elevenlabs.io) &mdash; text to speech (`eleven_v4`) and sound effects (`eleven_text_to_sound_v3`) | the walkthrough video only: its narration is a synthetic voice and its sound effects are AI-generated; neither is a recording of a person or a real event |
 
 The evaluation approach &mdash; deterministic graders, LLM-as-judge, judge
