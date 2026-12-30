@@ -117,7 +117,7 @@ describe("buildModelResults", () => {
   });
 
   it("is empty when nothing has been saved", () => {
-    expect(buildModelResults(null, null)).toEqual({ calibration: null, carrier: null });
+    expect(buildModelResults(null, null)).toEqual({ calibration: null, carrier: null, team: null });
   });
 
   it("does not show a run that stopped half way", () => {

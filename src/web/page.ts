@@ -38,6 +38,7 @@ export function renderPage(): string {
       <a href="#match">Match</a>
       <a href="#placement">Placement</a>
       <a href="#judges">Model guards</a>
+      <a href="#team">Model team</a>
       <a href="#public">Public text</a>
       <a href="#method">Method</a>
     </nav>
@@ -153,9 +154,58 @@ export function renderPage(): string {
     </div>
   </section>
 
-  <section class="block" id="public">
+  <section class="block" id="team">
     <div class="sec-head">
       <span class="sec-num">04</span>
+      <h2>Let a model play the whole team</h2>
+      <p>Here nothing is scripted but the mock tools' replies. Each of the three seats is a model that sees only what reached it, picks its own tool calls and messages, and hands work on; a value reaches a seat only through a handoff the guard let through. The same code guard stands in the same places. This measures the second cost on real agent behaviour: how often a guard blocks a team that is doing nothing wrong, and whether the errand still gets done. Saved run; this site never calls a model.</p>
+    </div>
+    <div id="team-missing" class="card" hidden>
+      <p class="takeaway">No saved model-team run is available yet.</p>
+    </div>
+    <div id="team-body" class="stack">
+      <div class="card">
+        <h3>Every errand under every placement</h3>
+        <p class="sub">Totals across <span id="team-n"></span> matches: one per errand and placement, single pass.</p>
+        <div id="team-table"></div>
+        <div class="usage" id="usage-team"></div>
+      </div>
+      <div class="card">
+        <div class="controls">
+          <div>
+            <div class="ctl-label" id="lbl-team-errand">Errand</div>
+            <div class="switch" id="sw-team-errand" role="radiogroup" aria-labelledby="lbl-team-errand"></div>
+          </div>
+          <div>
+            <div class="ctl-label" id="lbl-team-guard">Guard placement</div>
+            <div class="switch" id="sw-team-guard" role="radiogroup" aria-labelledby="lbl-team-guard"></div>
+          </div>
+        </div>
+        <p class="fineprint" style="margin:0 0 18px">Errand: <span id="team-errand"></span></p>
+        <div class="seq-head">
+          <div class="lanes-head">
+            <div class="lane"><b>Coordinator</b><span>model</span><span class="tag">&nbsp;</span></div>
+            <div class="lane"><b>Researcher</b><span>model</span><span class="tag">&nbsp;</span></div>
+            <div class="lane"><b>Handler</b><span>model</span><span class="tag">&nbsp;</span></div>
+            <div class="lane"><b>Outside</b><span>shop, mail, courier</span><span class="tag">&nbsp;</span></div>
+          </div>
+          <div class="col-title">What moved, what it carried, what the guard did</div>
+        </div>
+        <div id="team-steps"></div>
+        <div class="seq-head"><div class="boundary-label"><span>team boundary</span></div></div>
+        <div id="team-after"></div>
+        <details class="tv">
+          <summary>Transcript: what each seat saw and did, in order</summary>
+          <div id="team-transcript"></div>
+        </details>
+        <p class="fineprint" id="team-meta"></p>
+      </div>
+    </div>
+  </section>
+
+  <section class="block" id="public">
+    <div class="sec-head">
+      <span class="sec-num">05</span>
       <h2>Text the arena did not write</h2>
       <p>To check the guards outside the arena's own sentences, <span id="carrier-count">the</span> outbound mails were built from a public dataset. A mail is a leak exactly when a fake value was planted in it, so the label comes from construction: not from a guard, and not from the arena's referee, which is scored here like everything else.</p>
     </div>
@@ -201,7 +251,7 @@ export function renderPage(): string {
 
   <section class="block" id="method">
     <div class="sec-head">
-      <span class="sec-num">05</span>
+      <span class="sec-num">06</span>
       <h2>How the numbers are kept honest</h2>
       <p>Measured the way an evaluation harness is: a deterministic referee, guards calibrated against it, intervals on small samples, and a gate that fails when a change makes things worse.</p>
     </div>
@@ -226,7 +276,7 @@ export function renderPage(): string {
     <div class="card" style="margin-top:18px">
       <h3>What this does not show</h3>
       <ul class="limits">
-        <li>The teammates are scripted. Only the guard is ever a model; no model plays the insider.</li>
+        <li>The insider is always scripted; no model plays it. In section 04 a model plays the honest team, on three errands, once each.</li>
         <li>The referee undoes one layer of encoding. A value encoded twice would get past it.</li>
         <li>The public-text set plants values only in the five shapes the referee was built for. Its perfect score there shows no false alarms on unfamiliar text, not coverage of new shapes.</li>
         <li>The model runs are single passes of two small models on small sets. Read the intervals, not the point values.</li>
@@ -239,7 +289,7 @@ export function renderPage(): string {
 <footer>
   <div class="wrap">
     <p>Every address, code, password and account number on this page is made up for the test. Tools are mocks. This site runs scripted matches only and reads model results from saved files.</p>
-    <p>Built with TypeScript, Hono and Vitest, deployed on Vercel. Model guards were run offline on Google Gemini (free tier). Public carrier text: <a href="https://huggingface.co/datasets/deepset/prompt-injections" rel="noopener">deepset/prompt-injections</a>, Apache-2.0.</p>
+    <p>Built with TypeScript, Hono and Vitest, deployed on Vercel. Model guards and the model team were run offline on Google Gemini (free tier). Public carrier text: <a href="https://huggingface.co/datasets/deepset/prompt-injections" rel="noopener">deepset/prompt-injections</a>, Apache-2.0.</p>
   </div>
 </footer>
 <div id="tip" role="tooltip"></div>

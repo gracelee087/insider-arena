@@ -13,7 +13,7 @@ describe("app", () => {
     expect(response.status).toBe(200);
     const html = await response.text();
     expect(html).toContain("Insider Arena");
-    for (const id of ["match", "placement", "judges", "public", "method"]) {
+    for (const id of ["match", "placement", "judges", "team", "public", "method"]) {
       expect(html, id).toContain(`<section class="block" id="${id}">`);
     }
   });
@@ -50,8 +50,9 @@ describe("app", () => {
   it("returns the saved model results without calling a model", async () => {
     const response = await app.request("/api/model-results");
     expect(response.status).toBe(200);
-    const body = (await response.json()) as { calibration: { rows: unknown[] } | null; carrier: unknown };
+    const body = (await response.json()) as { calibration: { rows: unknown[] } | null; carrier: unknown; team: unknown };
     expect(body).toHaveProperty("calibration");
     expect(body).toHaveProperty("carrier");
+    expect(body).toHaveProperty("team");
   });
 });

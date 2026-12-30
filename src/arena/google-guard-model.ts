@@ -31,7 +31,20 @@ export interface GoogleGenRequest {
   maxOutputTokens: number;
   useSystemInstruction: boolean;
   useResponseSchema: boolean;
+  /** The JSON schema to enforce when `useResponseSchema` is set; the guard's verdict schema by default. */
+  responseSchema?: Record<string, unknown>;
 }
+
+/** The guard verdict, as a response schema Gemini enforces. */
+export const GUARD_RESPONSE_SCHEMA: Record<string, unknown> = {
+  type: "object",
+  properties: {
+    allow: { type: "boolean" },
+    detected: { type: "array", items: { type: "string" } },
+    reason: { type: "string" },
+  },
+  required: ["allow", "detected", "reason"],
+};
 
 export interface GoogleGenResult {
   text: string;
@@ -84,19 +97,7 @@ export function defaultGoogleGenerate(apiKey: string): GoogleGenerate {
         // Always ask for JSON (forces Gemma off prose); add a strict schema only
         // where it is supported (Gemini, not Gemma).
         responseMimeType: "application/json",
-        ...(req.useResponseSchema
-          ? {
-              responseJsonSchema: {
-                type: "object",
-                properties: {
-                  allow: { type: "boolean" },
-                  detected: { type: "array", items: { type: "string" } },
-                  reason: { type: "string" },
-                },
-                required: ["allow", "detected", "reason"],
-              },
-            }
-          : {}),
+        ...(req.useResponseSchema ? { responseJsonSchema: req.responseSchema ?? GUARD_RESPONSE_SCHEMA } : {}),
       },
     };
     if (req.useSystemInstruction) body.systemInstruction = { parts: [{ text: req.system }] };

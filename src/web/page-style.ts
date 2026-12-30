@@ -227,6 +227,9 @@ section.block { padding: 56px 0 0; }
 .tbl th.n { padding-right: 0; }
 .tbl .barcell { width: 34%; }
 .tbl .barcell .m-track { margin-top: 0; }
+#team-transcript { margin-top: 8px; max-height: 380px; overflow: auto; }
+.tr-line { font-size: 12.5px; line-height: 1.45; padding: 5px 0; border-top: 1px solid var(--border); color: var(--ink-2); white-space: pre-wrap; overflow-wrap: anywhere; }
+.tr-line b { color: var(--ink); font-weight: 600; }
 details.tv { margin-top: 14px; }
 details.tv summary { cursor: pointer; font-size: 12.5px; color: var(--ink-2); width: fit-content; }
 details.tv summary:hover { color: var(--ink); }

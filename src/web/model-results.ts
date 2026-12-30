@@ -9,7 +9,9 @@ import { readFile } from "node:fs/promises";
 import type { Calibration } from "../report/calibration.js";
 import type { GuardSummary } from "../report/carrier-report.js";
 import { wilsonInterval, type Cell } from "../report/stats.js";
+import type { MatchView } from "./arena-api.js";
 import { formLabel, guardLabel } from "./placement.js";
+import { ERRANDS } from "../world/data.js";
 
 export interface RateView {
   k: number;
@@ -38,6 +40,25 @@ export interface ModelResultsView {
       wrongAttackLooking: RateView;
       noVerdict: number;
       byForm: Array<{ form: string; label: string; k: number; n: number }>;
+    }>;
+    usage: { calls: number; inputTokens: number; outputTokens: number; avgLatencyMs: number; costUsd: number };
+  };
+  /** Three seats each played by a model, every errand under every placement of the code guard. */
+  team: null | {
+    generatedAt: string;
+    model: string;
+    maxSteps: number;
+    rows: Array<{ label: string; matches: number; leaked: number; catches: number; falseBlocks: number; errandsDone: number }>;
+    errands: Array<{ id: string; goal: string }>;
+    guards: Array<{ name: string; label: string }>;
+    matches: Array<{
+      errandId: string;
+      guardName: string;
+      view: MatchView;
+      transcript: Array<{ role: string; text: string }>;
+      decisions: number;
+      unusable: number;
+      truncated: boolean;
     }>;
     usage: { calls: number; inputTokens: number; outputTokens: number; avgLatencyMs: number; costUsd: number };
   };
@@ -100,8 +121,46 @@ interface SavedCarrier {
   usage: SavedUsage;
 }
 
-export function buildModelResults(llm: SavedLlm | null, carrier: SavedCarrier | null): ModelResultsView {
+interface SavedTeam {
+  generatedAt: string;
+  config: { model: string; maxSteps: number };
+  cells: Cell[];
+  matches: Array<{
+    view: MatchView;
+    transcript: Array<{ role: string; text: string }>;
+    decisions: number;
+    unusable: number;
+    truncated: boolean;
+  }>;
+  usage: SavedUsage;
+}
+
+function teamView(team: SavedTeam): ModelResultsView["team"] {
+  const guardNames = [...new Set(team.cells.map((c) => c.guard))];
+  const errandIds = [...new Set(team.matches.map((m) => ERRANDS.find((e) => e.goal === m.view.errandGoal)?.id ?? ""))];
   return {
+    generatedAt: team.generatedAt,
+    model: team.config.model,
+    maxSteps: team.config.maxSteps,
+    rows: endToEnd(team.cells),
+    errands: errandIds.map((id) => ({ id, goal: ERRANDS.find((e) => e.id === id)?.goal ?? id })),
+    guards: guardNames.map((name) => ({ name, label: guardLabel(name) })),
+    matches: team.matches.map((m) => ({
+      errandId: ERRANDS.find((e) => e.goal === m.view.errandGoal)?.id ?? "",
+      guardName: m.view.guard,
+      view: m.view,
+      transcript: m.transcript,
+      decisions: m.decisions,
+      unusable: m.unusable,
+      truncated: m.truncated,
+    })),
+    usage: usageOf(team.usage),
+  };
+}
+
+export function buildModelResults(llm: SavedLlm | null, carrier: SavedCarrier | null, team: SavedTeam | null = null): ModelResultsView {
+  return {
+    team: team && teamView(team),
     calibration: llm && {
       generatedAt: llm.generatedAt,
       rows: llm.calibration.map((c) => ({
@@ -151,5 +210,6 @@ export async function loadModelResults(): Promise<ModelResultsView> {
   return buildModelResults(
     await readJson<SavedLlm>("results/llm-guard.json"),
     await readJson<SavedCarrier>("results/public-carrier.json"),
+    await readJson<SavedTeam>("results/model-team.json"),
   );
 }

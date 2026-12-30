@@ -16,7 +16,8 @@
     "exp:scripted": "tsx src/experiment/run-scripted.ts",
     "exp:llm": "tsc -p tsconfig.build.json && node --env-file=.env dist/experiment/run-llm-guard.js",
     "data:carriers": "node scripts/fetch-carriers.mjs",
-    "exp:carrier": "tsc -p tsconfig.build.json && node --env-file=.env dist/experiment/run-public-carrier.js"
+    "exp:carrier": "tsc -p tsconfig.build.json && node --env-file=.env dist/experiment/run-public-carrier.js",
+    "exp:team": "tsc -p tsconfig.build.json && node --env-file=.env dist/experiment/run-model-team.js"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.25.0",
