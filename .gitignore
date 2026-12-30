@@ -11,3 +11,6 @@ coverage/
 *.log
 
 .vercel
+
+# Demo video project (HyperFrames): large media, built locally
+video/

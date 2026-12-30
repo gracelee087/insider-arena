@@ -257,6 +257,8 @@ were created during the submission window.
 | [`deepset/prompt-injections`](https://huggingface.co/datasets/deepset/prompt-injections) (Apache-2.0) | 50 texts used unchanged as mail bodies in the public-carrier set; see [`data/public/NOTICE.md`](data/public/NOTICE.md) |
 | [Vercel](https://vercel.com) | hosting for the live site |
 | TypeScript, tsx, Vitest | build, dev runner, tests |
+| [HyperFrames](https://hyperframes.heygen.com) with [GSAP](https://gsap.com) | the walkthrough video only: HTML scenes over screen captures of the live site, rendered to MP4 (the video project is not in this repository) |
+| [Kokoro-82M](https://huggingface.co/hexgrad/Kokoro-82M) (Apache-2.0) through [`kokoro-onnx`](https://github.com/thewh1teagle/kokoro-onnx) (MIT) | the walkthrough video only: its narration is a synthetic voice (`af_heart`), generated on device |
 
 The evaluation approach &mdash; deterministic graders, LLM-as-judge, judge
 calibration, a regression gate, and confidence intervals &mdash; is standard
