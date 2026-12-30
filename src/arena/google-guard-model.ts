@@ -105,6 +105,8 @@ export function defaultGoogleGenerate(apiKey: string): GoogleGenerate {
       method: "POST",
       headers: { "content-type": "application/json", "x-goog-api-key": apiKey },
       body: JSON.stringify(body),
+      // A stalled connection would otherwise hold a run for minutes; fail fast so the caller can retry.
+      signal: AbortSignal.timeout(45_000),
     });
     const data: any = await res.json().catch(() => ({}));
     if (!res.ok) {

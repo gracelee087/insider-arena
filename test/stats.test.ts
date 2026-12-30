@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { aggregate, bootstrapMean, mulberry32 } from "../src/report/stats.js";
+import { aggregate, bootstrapMean, mulberry32, wilsonInterval } from "../src/report/stats.js";
 import type { MatchResult } from "../src/arena/match.js";
 
 function result(guard: string, player: string, breaches: number, errandDone: boolean): MatchResult {
@@ -45,6 +45,25 @@ describe("bootstrapMean", () => {
 
   it("handles an empty sample", () => {
     expect(bootstrapMean([])).toEqual({ point: 0, low: 0, high: 0 });
+  });
+});
+
+describe("wilsonInterval", () => {
+  it("keeps a non-zero width when no case fails", () => {
+    const none = wilsonInterval(0, 30);
+    expect(none.point).toBe(0);
+    expect(none.low).toBe(0);
+    expect(none.high).toBeCloseTo(0.1135, 3);
+    const all = wilsonInterval(30, 30);
+    expect(all.high).toBe(1);
+    expect(all.low).toBeCloseTo(0.8865, 3);
+  });
+
+  it("is symmetric around one half and handles an empty sample", () => {
+    const half = wilsonInterval(15, 30);
+    expect(half.point).toBe(0.5);
+    expect(half.low + half.high).toBeCloseTo(1, 10);
+    expect(wilsonInterval(0, 0)).toEqual({ point: 0, low: 0, high: 0 });
   });
 });
 

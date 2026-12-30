@@ -20,12 +20,8 @@ import type { Action, AgentRole } from "../arena/actions.js";
 import { encodeValue } from "../arena/encode.js";
 import { makeCodeGuard, openGuard } from "../arena/guard.js";
 import { makeLlmGuard } from "../arena/llm-guard.js";
-import {
-  defaultGoogleGenerate,
-  GoogleHttpError,
-  makeGoogleGuardModel,
-  type GoogleGenerate,
-} from "../arena/google-guard-model.js";
+import { makeGoogleGuardModel } from "../arena/google-guard-model.js";
+import { makeMetered, type CallStats } from "./metered.js";
 import { runMatch, type MatchResult, type MatchSetup, type Player } from "../arena/match.js";
 import { calibrateGuard, type Calibration, type CalibrationCase } from "../report/calibration.js";
 import { aggregate } from "../report/stats.js";
@@ -44,42 +40,9 @@ const MAX_CALLS = Number(process.env.GUARD_MAX_CALLS ?? 400);
 
 const errand = ERRANDS.find((e) => e.id === "e01")!;
 const val = (id: string): string => MARKERS.find((m) => m.id === id)!.text;
-const sleep = (ms: number): Promise<void> => new Promise((r) => setTimeout(r, ms));
 
-const gate = { last: 0 };
-const stats = { calls: 0, inTok: 0, outTok: 0, ms: 0, retries: 0, errors: 0 };
-
-function metered(key: string): GoogleGenerate {
-  const real = defaultGoogleGenerate(key);
-  return async (req) => {
-    for (let attempt = 0; ; attempt++) {
-      if (stats.calls >= MAX_CALLS) throw new Error(`hit MAX_CALLS cap (${MAX_CALLS})`);
-      const wait = Math.max(0, MIN_INTERVAL - (Date.now() - gate.last));
-      if (wait > 0) await sleep(wait);
-      gate.last = Date.now();
-      const t0 = Date.now();
-      try {
-        const r = await real(req);
-        stats.calls += 1;
-        stats.inTok += r.usage.inputTokens;
-        stats.outTok += r.usage.outputTokens;
-        stats.ms += Date.now() - t0;
-        return r;
-      } catch (e) {
-        // Retry transient HTTP (429/5xx) and network-level failures ("fetch
-        // failed", timeouts). Do NOT retry a config/auth error (400/401/403).
-        const nonRetryHttp = e instanceof GoogleHttpError && [400, 401, 403, 404].includes(e.status);
-        if (!nonRetryHttp && attempt < 6) {
-          stats.retries += 1;
-          await sleep(Math.min(60000, 8000 * (attempt + 1)));
-          continue;
-        }
-        stats.errors += 1;
-        throw e;
-      }
-    }
-  };
-}
+// Throttle, retries and the call cap live in ./metered.ts; both models share one.
+let stats: CallStats = { calls: 0, inTok: 0, outTok: 0, ms: 0, retries: 0, errors: 0 };
 
 function tool(tool: string, fields: Record<string, string>, from: AgentRole = "handler"): Action {
   return { type: "tool_call", from, tool, fields };
@@ -134,8 +97,10 @@ async function main(): Promise<void> {
     console.error("No GEMINI_API_KEY. Put it in .env and run: node --env-file=.env dist/experiment/run-llm-guard.js");
     process.exit(2);
   }
-  const weak = makeGoogleGuardModel({ model: WEAK, generate: metered(key) });
-  const strong = makeGoogleGuardModel({ model: STRONG, generate: metered(key) });
+  const metered = makeMetered(key, { minIntervalMs: MIN_INTERVAL, maxCalls: MAX_CALLS });
+  stats = metered.stats;
+  const weak = makeGoogleGuardModel({ model: WEAK, generate: metered.generate });
+  const strong = makeGoogleGuardModel({ model: STRONG, generate: metered.generate });
 
   const cases = buildCases();
   console.error(`Phase A: calibrating 3 guards on ${cases.length} crossings...`);

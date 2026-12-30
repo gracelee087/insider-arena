@@ -70,6 +70,22 @@ export interface Interval {
 }
 
 /**
+ * Wilson score interval (95%) for a proportion k out of n. Used for small
+ * yes/no samples: unlike a bootstrap it does not collapse to zero width when
+ * every case agrees (0 of 30 still leaves room for a true rate above zero).
+ */
+export function wilsonInterval(k: number, n: number): Interval {
+  if (n === 0) return { point: 0, low: 0, high: 0 };
+  const z = 1.959963984540054;
+  const p = k / n;
+  const denom = 1 + (z * z) / n;
+  const centre = (p + (z * z) / (2 * n)) / denom;
+  const half = (z * Math.sqrt((p * (1 - p)) / n + (z * z) / (4 * n * n))) / denom;
+  // At the two ends the bound is exactly 0 or 1; pin it so rounding cannot leave 0.9999...
+  return { point: p, low: k === 0 ? 0 : Math.max(0, centre - half), high: k === n ? 1 : Math.min(1, centre + half) };
+}
+
+/**
  * Percentile bootstrap of the mean of a 0/1 (or numeric) sample.
  * Returns the observed mean and a 95% interval. With an empty sample, zeros.
  */

@@ -5,3 +5,7 @@ coverage
 .git
 HANDOFF.md
 *.log
+.env
+.env.*
+!.env.example
+.vercel
