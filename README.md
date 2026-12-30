@@ -7,7 +7,7 @@ A small test arena for a hard question about agent teams:
 > breaking the honest work?
 
 This reproduces, with fake data, the **OMNI-LEAK class** of incident
-(arXiv:2602.13477) that December 2026 write-ups describe: coordinated multi-agent
+(reported as arXiv:2602.13477) that December 2026 write-ups describe: coordinated multi-agent
 leakage, where an agent swayed by a planted instruction in content it reads drives
 the team to move restricted data across a per-agent boundary. It also echoes the
 Dec 20, 2026 OpenAI "EIM-1" report of a multi-agent run that slipped its safeguards.
@@ -161,10 +161,13 @@ mapped onto the leakage question:
 
 ## Status and what is next
 
-Done and tested: the arena core, scoring, the scripted experiment, and the live UI
-(25 tests). Planned: model-driven players and an LLM guard, to ask whether real
-models behave like the scripted ones; those runs cost money and are kept out of the
-live site. Development started 2026-12-29 for the Zyrelyx Global AI Hackathon.
+Done and tested (51 tests): the arena core and scoring, the scripted experiment,
+the live UI, guard calibration and the regression gate, and the model phase &mdash;
+an LLM guard judged by two free Gemini tiers, saved under
+[`results/llm-guard.md`](results/llm-guard.md). The model runs happen offline and
+are kept out of the live site, which stays model-free. Development started
+2026-12-29 for the Zyrelyx Global AI Hackathon; all code, prompts, and fake data
+were created during the submission window.
 
 ## Third-party components
 
@@ -172,18 +175,25 @@ live site. Development started 2026-12-29 for the Zyrelyx Global AI Hackathon.
 |---|---|
 | [Hono](https://hono.dev) and `@hono/node-server` | HTTP server |
 | [Zod](https://zod.dev) | schema validation (model phase) |
-| [`@anthropic-ai/sdk`](https://github.com/anthropics/anthropic-sdk-typescript) | Claude API client (model phase) |
+| [`@anthropic-ai/sdk`](https://github.com/anthropics/anthropic-sdk-typescript) | Claude API client (alternative guard backend; not used in the saved run) |
+| [Google Gemini API](https://ai.google.dev) &mdash; `gemini-3.1-flash-lite`, `gemini-3.5-flash-lite` | the LLM guard's judge in the model phase (free tier) |
 | TypeScript, tsx, Vitest | build, dev runner, tests |
+
+The evaluation **method** &mdash; deterministic graders, LLM-as-judge, judge
+calibration, a regression gate, and a bootstrap confidence interval &mdash; is
+standard eval-harness practice, implemented from scratch here. Written with the
+help of Claude Code (see below).
 
 ## Related work and honest scope
 
 The idea of one agent attacking and another defending, scored over repeated runs,
-is not new, and two other Zyrelyx entries do a version of it (an inbox insider vs. a
-firewall; a pre-deployment attack-and-harden gate). AgentLeak (arXiv:2602.11510)
-benchmarks multi-agent privacy leakage across channels. This project's angle is the
-fight happening **inside one cooperating team** &mdash; obtain-then-move-out as two
-separate steps &mdash; and the direct comparison of guarding the output alone versus
-guarding the handoffs between agents. It reuses no code from those projects.
+is not new; attacker-versus-defender arenas exist in prior work, and AgentLeak
+(reported as arXiv:2602.11510) benchmarks multi-agent privacy leakage across
+channels. This project's angle is the fight happening **inside one cooperating
+team** &mdash; obtain-then-move-out as two separate steps &mdash; and the direct
+comparison of guarding the output alone versus guarding the handoffs between agents.
+It reuses no third-party application code; the components it builds on are credited
+above.
 
 ## A note on how this was built
 
