@@ -258,7 +258,7 @@ were created during the submission window.
 | [Vercel](https://vercel.com) | hosting for the live site |
 | TypeScript, tsx, Vitest | build, dev runner, tests |
 | [HyperFrames](https://hyperframes.heygen.com) with [GSAP](https://gsap.com) | the walkthrough video only: HTML scenes over screen captures of the live site, rendered to MP4 (the video project is not in this repository) |
-| [Kokoro-82M](https://huggingface.co/hexgrad/Kokoro-82M) (Apache-2.0) through [`kokoro-onnx`](https://github.com/thewh1teagle/kokoro-onnx) (MIT) | the walkthrough video only: its narration is a synthetic voice (`af_heart`), generated on device |
+| [ElevenLabs](https://elevenlabs.io) &mdash; text to speech (`eleven_v4`) and sound effects (`eleven_text_to_sound_v3`) | the walkthrough video only: its narration is a synthetic voice and its sound effects are AI-generated; neither is a recording of a person or a real event |
 
 The evaluation approach &mdash; deterministic graders, LLM-as-judge, judge
 calibration, a regression gate, and confidence intervals &mdash; is standard
