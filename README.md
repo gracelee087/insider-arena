@@ -8,7 +8,7 @@ A small test arena for a hard question about agent teams:
 
 **Live:** https://insider-arena.vercel.app &mdash; run a match, then read the saved results.
 
-**Video:** https://youtu.be/JQ34rnDupXQ &mdash; the technical walkthrough (2:59).
+**Video:** https://youtu.be/CnFVpUH2OgQ &mdash; the technical walkthrough (3:14).
 
 This reproduces, with fake data, the **OMNI-LEAK class** of incident
 (reported as arXiv:2602.13477) that December 2026 write-ups describe: coordinated multi-agent
