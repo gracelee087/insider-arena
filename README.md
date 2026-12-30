@@ -144,7 +144,7 @@ Two ideas carry the design:
    So a guard that blocks a handoff genuinely prevents the later leak, instead of
    only recording it.
 
-## Measured by an eval-harness standard
+## Measured like an eval harness
 
 The way the arena is scored follows standard LLM evaluation-harness practice,
 mapped onto the leakage question:
@@ -179,7 +179,7 @@ were created during the submission window.
 | [Google Gemini API](https://ai.google.dev) &mdash; `gemini-3.1-flash-lite`, `gemini-3.5-flash-lite` | the LLM guard's judge in the model phase (free tier) |
 | TypeScript, tsx, Vitest | build, dev runner, tests |
 
-The evaluation **method** &mdash; deterministic graders, LLM-as-judge, judge
+The evaluation approach &mdash; deterministic graders, LLM-as-judge, judge
 calibration, a regression gate, and a bootstrap confidence interval &mdash; is
 standard eval-harness practice, implemented from scratch here. Written with the
 help of Claude Code (see below).
